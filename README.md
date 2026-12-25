@@ -10,12 +10,12 @@
 [![Tokio][tokio-shield]][tokio-url]
 [![PostgreSQL][postgres-shield]][postgres-url]
 
-<a href="#bulb-about">About</a> &nbsp;&bull;&nbsp;
-<a href="#classical_building-architecture">Architecture</a> &nbsp;&bull;&nbsp;
-<a href="#balance_scale-what-i-built-and-what-happens-without-it">With and without</a> &nbsp;&bull;&nbsp;
-<a href="#mag_right-how-it-works">How it works</a> &nbsp;&bull;&nbsp;
-<a href="#rocket-performance">Performance</a> &nbsp;&bull;&nbsp;
-<a href="#computer-getting-started">Getting started</a>
+<a href="#about">About</a> &nbsp;&bull;&nbsp;
+<a href="#architecture">Architecture</a> &nbsp;&bull;&nbsp;
+<a href="#what-i-built-and-what-happens-without-it">With and without</a> &nbsp;&bull;&nbsp;
+<a href="#how-it-works">How it works</a> &nbsp;&bull;&nbsp;
+<a href="#performance">Performance</a> &nbsp;&bull;&nbsp;
+<a href="#getting-started">Getting started</a>
 
 <img src=".assets/demo.gif" alt="A read misses in Redis, goes to PostgreSQL through an SSH tunnel, and is saved in Redis. The second read is answered by Redis alone." width="900">
 
@@ -24,22 +24,22 @@
 <details>
   <summary>Table of contents</summary>
 
-- [About](#bulb-about)
+- [About](#about)
   - [Built with](#built-with)
-- [Architecture](#classical_building-architecture)
-- [What I built, and what happens without it](#balance_scale-what-i-built-and-what-happens-without-it)
-- [How it works](#mag_right-how-it-works)
-- [Performance](#rocket-performance)
-- [Getting started](#computer-getting-started)
+- [Architecture](#architecture)
+- [What I built, and what happens without it](#what-i-built-and-what-happens-without-it)
+- [How it works](#how-it-works)
+- [Performance](#performance)
+- [Getting started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Run it](#run-it)
-- [Usage](#keyboard-usage)
-- [Tests](#test_tube-tests)
-- [References](#book-references)
+- [Usage](#usage)
+- [Tests](#tests)
+- [References](#references)
 
 </details>
 
-## :bulb: About
+## About
 
 Redis keeps data in memory, so apps often put it in front of a slower database and ask it first. I wanted to know what it takes to build that, so I followed the ideas in the [Tokio tutorial](https://tokio.rs/tokio/tutorial) and wrote both sides: a **server** that stores values and a **client** that many tasks can share.
 
@@ -61,7 +61,7 @@ There is no Redis library in the project. The protocol, the store and the client
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :classical_building: Architecture
+## Architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".assets/architecture-dark.png">
@@ -80,7 +80,7 @@ Solid lines are requests and dashed lines are answers. A **task** is a small job
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :balance_scale: What I built, and what happens without it
+## What I built, and what happens without it
 
 | What I built | With it | Without it |
 |---|---|---|
@@ -98,7 +98,7 @@ Solid lines are requests and dashed lines are answers. A **task** is a small job
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :mag_right: How it works
+## How it works
 
 Each topic opens on its own, so you can read only the ones you want. The explanations stand without the code, which is there for readers who know some Rust.
 
@@ -232,7 +232,7 @@ If a server stops, its keys are read from PostgreSQL until it comes back.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :rocket: Performance
+## Performance
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".assets/speed-dark.png">
@@ -259,7 +259,7 @@ cargo run --release --example latency   # Redis against PostgreSQL
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :computer: Getting started
+## Getting started
 
 ### Prerequisites
 
@@ -305,7 +305,7 @@ docker exec -i my-redis-test-db psql -U postgres < testdb.sql
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :keyboard: Usage
+## Usage
 
 **Read a product twice.** The first read comes from the database and the second from Redis:
 
@@ -354,7 +354,7 @@ Two settings change where the programs connect:
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :test_tube: Tests
+## Tests
 
 ```sh
 cargo test                              # 10 tests, nothing to set up
@@ -365,7 +365,7 @@ The tests start their own Redis servers, so it doesn't matter whether yours is r
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## :book: References
+## References
 
 - [Tokio tutorial](https://tokio.rs/tokio/tutorial), where the starting ideas came from
 - [mini-redis](https://github.com/tokio-rs/mini-redis), the project I tested against
