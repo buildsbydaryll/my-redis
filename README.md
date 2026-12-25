@@ -6,6 +6,7 @@
 
 **A small Redis client and server, built from scratch in Rust to learn how Redis works inside.**
 
+[![Tests][tests-shield]][tests-url]
 [![Rust][rust-shield]][rust-url]
 [![Tokio][tokio-shield]][tokio-url]
 [![PostgreSQL][postgres-shield]][postgres-url]
@@ -90,7 +91,7 @@ Solid lines are requests and dashed lines are answers. A **task** is a small job
 | **A task for each client** | Clients are served side by side. | One slow client makes everyone else wait. |
 | **One shared map behind a lock** | Every client sees the same values. | A value saved by one client is invisible to the others. |
 | **A channel to one connection** | Many tasks share a connection, one request at a time. | Tasks sharing a connection get each other's answers, or each one opens its own and uses up the server's places. |
-| **Copies that expire** | A copy lasts 60 seconds at most, and renaming a product removes it at once. | People keep seeing the product's old name. |
+| **Copies that expire** | A copy lasts 60 seconds at most, and renaming a product removes it. | People keep seeing the product's old name. |
 | **Limits on clients and memory** | Extra clients and data are refused, and the server stays up. | In my test, the server ran out of file handles for new connections, shut down, and lost every copy. |
 | **Timeout and reconnect** | After one second, the app asks the database instead. | If Redis freezes, the app waits forever. |
 | **Shared database reads** | 100 people asking at once cause one database read. | All 100 go to the database together. |
@@ -190,7 +191,7 @@ This side has a time limit too: the app waits one second for an answer and then 
   <img src=".assets/read-twice-light.png" width="420" alt="The first read misses in Redis, goes to the database, and saves a copy for 60 seconds. The second read is answered by Redis alone.">
 </picture>
 
-PostgreSQL always holds the truth. A rename changes the database first and then deletes the copy, so the next read fetches the new name. If Redis is down, reads still work and are only slower.
+PostgreSQL always holds the truth. A rename changes the database first and then deletes the copy, so the next read fetches the new name. One gap remains: a read that fetched the old name just before the rename can save its copy just after, and that copy lasts until its 60 seconds are up. If Redis is down, reads still work and are only slower.
 
 Two databases can share one Redis, even when both have a product 1, because every key starts with where it came from. That is the database's name plus an ID that each PostgreSQL server creates when it is first set up. The name alone is not enough, since two servers can both have a database called `postgres`.
 
@@ -245,6 +246,8 @@ If a server stops, its keys are read from PostgreSQL until it comes back.
 
 These are the middle times of 100 reads each. PostgreSQL was on a remote server reached through an SSH tunnel, and Redis was on my laptop, so most of the gap is probably the trip. Saving that trip is what the copy is for.
 
+The two kinds of read took turns, so Redis sat idle for about 109 ms before each one, and a program that has been idle takes longer to answer. Back to back, reads are much faster, which is why one client below manages 39,000 a second.
+
 One server under load, with every client reading the same small value as fast as it can:
 
 | Clients | Reads a second |
@@ -254,12 +257,14 @@ One server under load, with every client reading the same small value as fast as
 | 500 | 313,000 |
 | 900 | 325,000 |
 
-Each number is the middle of three runs, with the server and the clients sharing one laptop (AMD Ryzen 5 7535HS). To measure your own, start a server with `cargo run --release --bin server` and then run one of these:
+Each number is the middle of three runs, with the server and the clients sharing one laptop (AMD Ryzen 5 7535HS). To measure your own, follow [Getting started](#getting-started) first, because `latency` needs the PostgreSQL database from there. Then start a server with `cargo run --release --bin server` and run one of these:
 
 ```sh
 cargo run --release --example load      # reads a second
 cargo run --release --example latency   # Redis against PostgreSQL
 ```
+
+With the database on your own computer, the gap will be much smaller than mine. `load` opens up to 900 connections, so if it stops with "too many open files", run `ulimit -n 4096` in both terminals and start again.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -356,16 +361,18 @@ Two settings change where the programs connect:
 | `REDIS_ADDR` | `127.0.0.1:6379` |
 | `DATABASE_URL` | The throwaway database above. Put its password in `PGPASSWORD`, not in the address. |
 
+The connection to PostgreSQL is not encrypted. Use a database on your own computer, or reach a remote one through an SSH tunnel as I did.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Tests
 
 ```sh
-cargo test                              # 11 tests, nothing to set up
+cargo test                              # 12 tests, nothing to set up
 cargo test --test cache -- --ignored    # 5 more, using the database above
 ```
 
-The tests start their own Redis servers, so it doesn't matter whether yours is running. They cover messages that arrive one byte at a time, 200 tasks sharing one connection, a full server, a frozen server, Redis being off, and losing one of two servers.
+The tests start their own Redis servers, so it doesn't matter whether yours is running. They cover messages that arrive one byte at a time, 200 tasks sharing one connection, a full server, a frozen server, Redis being off, and losing one of two servers. GitHub runs all 17 on every push.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -384,6 +391,8 @@ Released under the [MIT License](LICENSE).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+[tests-shield]: https://img.shields.io/github/actions/workflow/status/buildsbydaryll/my-redis/ci.yml?branch=main&style=for-the-badge&label=Tests
+[tests-url]: https://github.com/buildsbydaryll/my-redis/actions/workflows/ci.yml
 [rust-shield]: https://img.shields.io/badge/Rust-2024_edition-2d3142?style=for-the-badge&logo=rust&logoColor=white
 [rust-url]: https://www.rust-lang.org/
 [tokio-shield]: https://img.shields.io/badge/Tokio-async-4f5d75?style=for-the-badge
