@@ -41,6 +41,9 @@ impl Connection {
         // shortcut: re-parses from the start after each read, fine up to MAX_FRAME; keep the parser position if that grows.
         loop {
             if let Some((frame, len)) = Frame::parse(&self.buffer)? {
+                if len > MAX_FRAME {
+                    return Err(too_large());
+                }
                 self.buffer.advance(len);
                 if len > LARGE {
                     // A fresh buffer, or an idle connection would keep the big one.
@@ -49,7 +52,7 @@ impl Connection {
                 return Ok(Some(frame));
             }
             if self.buffer.len() > MAX_FRAME {
-                return Err(Error::new(ErrorKind::InvalidData, "frame too large"));
+                return Err(too_large());
             }
             let started = !self.buffer.is_empty();
             let read = async {
@@ -87,6 +90,10 @@ impl Connection {
         };
         timeout(PATIENCE, write).await.map_err(|_| stalled())?
     }
+}
+
+fn too_large() -> Error {
+    Error::new(ErrorKind::InvalidData, "frame too large")
 }
 
 fn stalled() -> Error {

@@ -146,3 +146,13 @@ async fn large_values_wait_for_a_slot_and_all_get_through() {
         task.await.unwrap();
     }
 }
+
+#[tokio::test]
+async fn a_message_over_the_limit_is_refused_even_when_complete() {
+    let addr = start().await;
+    let client = Client::new(&addr);
+    client.set("fits", &vec![0; 1_000_000]).await.unwrap();
+    // Just over 1 MiB, so it can be complete by the time the server first sees it is too big.
+    assert!(client.set("big", &vec![0; 1_048_600]).await.is_err());
+    assert_eq!(client.get("big").await.unwrap(), None);
+}
