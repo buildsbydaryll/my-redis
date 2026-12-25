@@ -35,6 +35,7 @@
   - [Run it](#run-it)
 - [Usage](#usage)
 - [Tests](#tests)
+- [License](#license)
 - [References](#references)
 
 </details>
@@ -110,6 +111,9 @@ TCP delivers bytes, not messages. One `SET` can arrive in three pieces, and two 
 
 ```rust
 if let Some((frame, len)) = Frame::parse(&self.buffer)? {
+    if len > MAX_FRAME {
+        return Err(too_large());
+    }
     self.buffer.advance(len);
 ```
 
@@ -357,11 +361,17 @@ Two settings change where the programs connect:
 ## Tests
 
 ```sh
-cargo test                              # 10 tests, nothing to set up
+cargo test                              # 11 tests, nothing to set up
 cargo test --test cache -- --ignored    # 5 more, using the database above
 ```
 
 The tests start their own Redis servers, so it doesn't matter whether yours is running. They cover messages that arrive one byte at a time, 200 tasks sharing one connection, a full server, a frozen server, Redis being off, and losing one of two servers.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
