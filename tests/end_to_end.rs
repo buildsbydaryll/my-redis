@@ -156,3 +156,12 @@ async fn a_message_over_the_limit_is_refused_even_when_complete() {
     assert!(client.set("big", &vec![0; 1_048_600]).await.is_err());
     assert_eq!(client.get("big").await.unwrap(), None);
 }
+
+#[tokio::test]
+async fn a_stray_comma_in_the_server_list_is_ignored() {
+    let client = Client::new(&format!("{}, ,", start().await));
+    // Enough keys that some would go to a server with no address.
+    for n in 0..20 {
+        client.set(&format!("key{n}"), b"1").await.unwrap();
+    }
+}

@@ -35,9 +35,10 @@ impl Client {
     /// Takes one address, or several separated by commas to split the keys between them.
     /// Connects on the first request, so an app can start while Redis is down.
     pub fn new(addrs: &str) -> Client {
-        Client {
-            servers: addrs.split(',').map(|a| Server::new(a.trim())).collect(),
-        }
+        let addrs = addrs.split(',').map(str::trim).filter(|a| !a.is_empty());
+        let servers: Arc<[Server]> = addrs.map(Server::new).collect();
+        assert!(!servers.is_empty(), "no server address given");
+        Client { servers }
     }
 
     /// The server that holds `key`: the one that scores highest for it. Every app with the same
@@ -45,7 +46,7 @@ impl Client {
     // shortcut: a stopped server's keys go to the database, not to its neighbours; keep copies on two servers if that load matters.
     fn server(&self, key: &[u8]) -> &Server {
         let best = self.servers.iter().max_by_key(|s| score(&s.addr, key));
-        best.expect("split always gives at least one address")
+        best.expect("new() refuses an empty list")
     }
 
     pub async fn get(&self, key: &str) -> Result<Option<Bytes>, Error> {
